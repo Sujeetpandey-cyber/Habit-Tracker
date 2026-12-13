@@ -35,3 +35,14 @@ npm run dev
 ```powershell
 docker compose up --build
 ```
+
+## Deploy to Render (Blueprint)
+
+This repository includes a [render.yaml](render.yaml) Blueprint defining:
+- `habitflow-db` (Render PostgreSQL)
+- `habitflow-api` (Django + Gunicorn + WhiteNoise)
+- `habitflow-web` (Vite React Static Site with SPA routing)
+
+1. Open [Render Blueprint Deploy](https://render.com/deploy?repo=https://github.com/Sujeetpandey-cyber/Habit-Tracker) or go to **Render Dashboard -> New + -> Blueprint** and select `Sujeetpandey-cyber/Habit-Tracker`.
+2. Click **Apply** to provision the database, backend API, and frontend static site automatically.
+3. Optional: add `AI_PROVIDER_API_KEY` in the `habitflow-api` Environment tab, and run `python manage.py make_admin <your-email>` in the Render shell for Admin Panel access.
