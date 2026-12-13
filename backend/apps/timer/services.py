@@ -119,7 +119,7 @@ def resume_timer_session(session_id, user, now_utc=None) -> TimerSession:
 @transaction.atomic
 def complete_timer_session(session_id, user, now_utc=None) -> TimerSession:
     """Finalize active duration, complete session idempotently, and update linked habit progress."""
-    session = TimerSession.objects.select_for_update().select_related("habit").get(pk=session_id, user=user)
+    session = TimerSession.objects.select_for_update(of=("self",)).select_related("habit").get(pk=session_id, user=user)
     if session.status == TimerSession.Status.COMPLETED:
         return session
     if session.status == TimerSession.Status.CANCELLED:
