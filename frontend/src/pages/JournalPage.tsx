@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Pencil, Trash2 } from "lucide-react";
-import { API_BASE_URL, ApiClientError, apiRequest } from "../api/client";
+import { ApiClientError, apiRequest } from "../api/client";
 import { AppLayout } from "../layouts/AppLayout";
 import { PaginatedData } from "../types/api";
 
@@ -26,7 +26,8 @@ function countWords(text: string): number {
 
 async function downloadAuthenticatedPdf(path: string, filename: string) {
   const token = sessionStorage.getItem("habitflow_access_token");
-  const resp = await fetch(`${API_BASE_URL}${path}`, {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
+  const resp = await fetch(`${baseUrl}${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     credentials: "include",
   });

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Download } from "lucide-react";
-import { API_BASE_URL, apiRequest } from "../api/client";
+import { apiRequest } from "../api/client";
 import { AppLayout } from "../layouts/AppLayout";
 
 interface PeriodAnalytics {
@@ -24,7 +24,8 @@ interface PeriodAnalytics {
 
 async function downloadAnalyticsFile(fileFormat: "csv" | "pdf") {
   const token = sessionStorage.getItem("habitflow_access_token");
-  const resp = await fetch(`${API_BASE_URL}/analytics/export/?file_format=${fileFormat}`, {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
+  const resp = await fetch(`${baseUrl}/analytics/export/?file_format=${fileFormat}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     credentials: "include",
   });
