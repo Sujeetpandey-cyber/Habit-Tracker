@@ -100,7 +100,9 @@ class FocusTimeAnalyticsView(APIView):
             sessions_completed=Count("id"),
         )
         by_type = list(
-            completed.values("timer_type").annotate(
+            completed.values("timer_type")
+            .order_by()
+            .annotate(
                 total_seconds=Sum("accumulated_seconds"),
                 sessions=Count("id"),
             )
