@@ -35,7 +35,7 @@ jobs:
         run: |
           cd backend
           pip install -r requirements/development.txt
-      - name: Run migrations, Django check, and pytest
+      - name: Check migrations
         env:
           DJANGO_SECRET_KEY: ci-test-secret-key-at-least-32-bytes-long
           DJANGO_DEBUG: "True"
@@ -44,10 +44,42 @@ jobs:
         run: |
           cd backend
           python manage.py makemigrations --check --dry-run
+      - name: Run database migrations
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-at-least-32-bytes-long
+          DJANGO_DEBUG: "True"
+          DATABASE_URL: postgresql://habitflow:habitflow@localhost:5432/habitflow
+          REDIS_URL: redis://localhost:6379/0
+        run: |
+          cd backend
           python manage.py migrate
+      - name: Collect static files and Django check
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-at-least-32-bytes-long
+          DJANGO_DEBUG: "True"
+          DATABASE_URL: postgresql://habitflow:habitflow@localhost:5432/habitflow
+          REDIS_URL: redis://localhost:6379/0
+        run: |
+          cd backend
           python manage.py collectstatic --noinput
           python manage.py check
-          coverage run -m pytest
+      - name: Run pytest with coverage
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-at-least-32-bytes-long
+          DJANGO_DEBUG: "True"
+          DATABASE_URL: postgresql://habitflow:habitflow@localhost:5432/habitflow
+          REDIS_URL: redis://localhost:6379/0
+        run: |
+          cd backend
+          set +e
+          coverage run -m pytest --tb=short > pytest_ci.log 2>&1
+          status=$?
+          cat pytest_ci.log
+          if [ $status -ne 0 ]; then
+            summary=$(grep -E "FAILED |ERROR |^[E>]" pytest_ci.log | head -n 15 | tr '\n' ' ')
+            echo "::error::Pytest failed: ${summary}"
+            exit $status
+          fi
           coverage report --omit="*/migrations/*,*/tests/*,.venv/*"
 
   frontend:
