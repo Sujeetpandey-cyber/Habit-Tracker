@@ -36,7 +36,12 @@ export function RegisterPage() {
       setSession(res.data);
       navigate("/dashboard", { replace: true });
     } catch (err) {
-      setServerError(err instanceof ApiClientError ? err.message : "Unable to create account.");
+      if (err instanceof ApiClientError) {
+        const firstErr = Object.values(err.errors).flat()[0];
+        setServerError(firstErr ? String(firstErr) : err.message);
+      } else {
+        setServerError("Unable to create account.");
+      }
     }
   };
 

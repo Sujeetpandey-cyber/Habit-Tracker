@@ -32,7 +32,12 @@ export function LoginPage() {
       setSession(res.data);
       navigate("/dashboard", { replace: true });
     } catch (err) {
-      setServerError(err instanceof ApiClientError ? err.message : "Unable to sign in.");
+      if (err instanceof ApiClientError) {
+        const firstErr = Object.values(err.errors).flat()[0];
+        setServerError(firstErr ? String(firstErr) : err.message);
+      } else {
+        setServerError("Unable to sign in.");
+      }
     }
   };
 
