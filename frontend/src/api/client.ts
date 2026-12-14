@@ -1,6 +1,11 @@
 import { ApiErrorResponse, ApiSuccessResponse } from "../types/api";
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || "/api/v1").replace(/\/+$/, "");
+const envBase = import.meta.env.VITE_API_BASE_URL?.trim();
+const fallbackBase =
+  typeof window !== "undefined" && window.location.hostname.endsWith(".vercel.app")
+    ? "https://habit-tracker-1ixd.onrender.com/api/v1"
+    : "/api/v1";
+export const API_BASE_URL = (envBase || fallbackBase).replace(/\/+$/, "");
 
 export class ApiClientError extends Error {
   status: number;
