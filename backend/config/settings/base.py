@@ -1,7 +1,7 @@
 import os
 from datetime import timedelta
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from dotenv import load_dotenv
 
@@ -23,7 +23,11 @@ def parse_database_url(database_url: str | None) -> dict:
     parsed = urlparse(database_url)
     scheme = parsed.scheme.lower()
     if scheme in ("postgres", "postgresql"):
-        return {
+        query_params = parse_qs(parsed.query)
+        options = {k: v[-1] for k, v in query_params.items() if v}
+        if parsed.hostname and parsed.hostname.endswith(".render.com") and "sslmode" not in options:
+            options["sslmode"] = "require"
+        config = {
             "ENGINE": "django.db.backends.postgresql",
             "NAME": parsed.path.lstrip("/"),
             "USER": unquote(parsed.username or ""),
@@ -32,6 +36,9 @@ def parse_database_url(database_url: str | None) -> dict:
             "PORT": str(parsed.port or 5432),
             "CONN_MAX_AGE": 60,
         }
+        if options:
+            config["OPTIONS"] = options
+        return config
     if scheme == "sqlite":
         db_path = parsed.path.lstrip("/") or str(BASE_DIR / "db.sqlite3")
         return {
@@ -48,9 +55,15 @@ SECRET_KEY = os.environ.get(
 DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() in ("1", "true", "yes")
 ALLOWED_HOSTS = [
     h.strip()
-    for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    for h in os.environ.get(
+        "DJANGO_ALLOWED_HOSTS",
+        "localhost,127.0.0.1,habit-tracker-1ixd.onrender.com",
+    ).split(",")
     if h.strip()
 ]
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
 DJANGO_APPS = [
     "django.contrib.admin",
@@ -150,16 +163,25 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
-    for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    for origin in os.environ.get(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,https://habitflow-zeta-five.vercel.app",
+    ).split(",")
     if origin.strip()
 ]
+CORS_ALLOWED_ORIGIN_REGEXES = [r"^https://.*\.vercel\.app$"]
 CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    for origin in os.environ.get(
+        "CSRF_TRUSTED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,https://habitflow-zeta-five.vercel.app",
+    ).split(",")
     if origin.strip()
 ]
+if "https://*.vercel.app" not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append("https://*.vercel.app")
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")

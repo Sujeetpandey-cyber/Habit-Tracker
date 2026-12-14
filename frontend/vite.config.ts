@@ -27,6 +27,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: "/offline.html",
+        navigateFallbackDenylist: [/^\/api\//, /^\/admin\//],
         runtimeCaching: [
           {
             urlPattern: /\/api\/v1\/(habits\/today|dashboard)\//,

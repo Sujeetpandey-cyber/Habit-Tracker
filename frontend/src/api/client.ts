@@ -1,6 +1,6 @@
 import { ApiErrorResponse, ApiSuccessResponse } from "../types/api";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || "/api/v1").replace(/\/+$/, "");
 
 export class ApiClientError extends Error {
   status: number;

@@ -11,7 +11,8 @@ export function LandingPage() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["health"],
     queryFn: () => apiRequest<HealthStatus>("/health/"),
-    retry: false,
+    retry: 2,
+    retryDelay: 3000,
   });
 
   return (
@@ -47,7 +48,7 @@ export function LandingPage() {
           {isLoading ? (
             <span>Checking...</span>
           ) : isError ? (
-            <span className="text-amber-600">Backend offline (start Django on port 8000)</span>
+            <span className="text-amber-600">Backend offline or waking up — verify API &amp; database connection</span>
           ) : (
             <span className="text-emerald-600 font-medium">
               {data?.data.status} ({data?.data.database})
