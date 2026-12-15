@@ -92,6 +92,7 @@ export function DashboardPage() {
   const queryClient = useQueryClient();
   const [range, setRange] = useState("week");
   const [modalOpen, setModalOpen] = useState(false);
+  const [pendingCell, setPendingCell] = useState<string | null>(null);
 
   const { data: res, isLoading } = useQuery({
     queryKey: ["dashboard", range],
@@ -104,11 +105,18 @@ export function DashboardPage() {
   });
 
   const toggleDayMutation = useMutation({
-    mutationFn: ({ habitId, date, completed }: { habitId: string; date: string; completed: boolean }) =>
-      habitsApi.recordLog(habitId, {
-        log_date: date,
-        status: completed ? "missed" : "completed",
-      }),
+    mutationFn: async ({ habitId, date, completed }: { habitId: string; date: string; completed: boolean }) => {
+      const key = `${habitId}:${date}`;
+      setPendingCell(key);
+      try {
+        return await habitsApi.recordLog(habitId, {
+          log_date: date,
+          status: completed ? "missed" : "completed",
+        });
+      } finally {
+        setPendingCell(null);
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["habits"] });
@@ -307,11 +315,14 @@ export function DashboardPage() {
                               </span>
                             </div>
                           </td>
-                          {row.cells.map((cell) => (
+                          {row.cells.map((cell) => {
+                            const cellKey = `${row.id}:${cell.date}`;
+                            const isCellPending = pendingCell === cellKey;
+                            return (
                             <td key={cell.date} className="py-3 text-center">
                               <button
                                 type="button"
-                                disabled={cell.is_future}
+                                disabled={cell.is_future || isCellPending}
                                 onClick={() =>
                                   toggleDayMutation.mutate({
                                     habitId: row.id,
@@ -321,6 +332,8 @@ export function DashboardPage() {
                                 }
                                 title={cell.date}
                                 className={`w-7 h-7 rounded-lg inline-flex items-center justify-center border transition-all ${
+                                  isCellPending ? "animate-pulse opacity-60 " : ""
+                                }${
                                   cell.completed
                                     ? "bg-violet-600 border-violet-500 text-white shadow-sm shadow-violet-600/40"
                                     : cell.is_future
@@ -331,7 +344,8 @@ export function DashboardPage() {
                                 {cell.completed && <Check className="w-4 h-4 stroke-[2.5]" />}
                               </button>
                             </td>
-                          ))}
+                          );
+                          })}
                         </tr>
                       ))
                     )}

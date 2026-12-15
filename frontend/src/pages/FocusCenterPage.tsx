@@ -634,11 +634,13 @@ export function FocusCenterPage() {
               </div>
 
               <button
+                type="button"
+                disabled={startMutation.isPending}
                 onClick={() => startMutation.mutate()}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-600/30 hover:opacity-95"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-600/30 hover:opacity-95 disabled:opacity-60"
               >
                 <Play className="w-4 h-4" />
-                Start {mode}
+                {startMutation.isPending ? `Starting ${mode}...` : `Start ${mode}`}
               </button>
 
               {mode !== "stopwatch" && (
@@ -664,15 +666,19 @@ export function FocusCenterPage() {
               <div className="flex justify-center flex-wrap gap-3">
                 {active.status === "running" ? (
                   <button
+                    type="button"
+                    disabled={actionMutation.isPending}
                     onClick={() => actionMutation.mutate({ id: active.id, action: "pause" })}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2 text-sm font-medium hover:bg-white/10"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2 text-sm font-medium hover:bg-white/10 disabled:opacity-60"
                   >
                     <Pause className="w-4 h-4" /> Pause
                   </button>
                 ) : (
                   <button
+                    type="button"
+                    disabled={actionMutation.isPending}
                     onClick={() => actionMutation.mutate({ id: active.id, action: "resume" })}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-sm font-medium text-white"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
                   >
                     <Play className="w-4 h-4" /> Resume
                   </button>
@@ -680,22 +686,28 @@ export function FocusCenterPage() {
 
                 {active.timer_type === "stopwatch" && active.status === "running" && (
                   <button
+                    type="button"
+                    disabled={actionMutation.isPending}
                     onClick={() => actionMutation.mutate({ id: active.id, action: "lap" })}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2 text-sm font-medium hover:bg-white/10"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2 text-sm font-medium hover:bg-white/10 disabled:opacity-60"
                   >
                     <Flag className="w-4 h-4" /> Lap
                   </button>
                 )}
 
                 <button
+                  type="button"
+                  disabled={actionMutation.isPending}
                   onClick={() => actionMutation.mutate({ id: active.id, action: "complete" })}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
                 >
-                  <Check className="w-4 h-4" /> Complete
+                  <Check className="w-4 h-4" /> {actionMutation.isPending ? "Saving..." : "Complete"}
                 </button>
                 <button
+                  type="button"
+                  disabled={actionMutation.isPending}
                   onClick={() => actionMutation.mutate({ id: active.id, action: "cancel" })}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/50 text-rose-300 px-4 py-2 text-sm font-medium"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/50 text-rose-300 px-4 py-2 text-sm font-medium disabled:opacity-60"
                 >
                   <Square className="w-4 h-4" /> Cancel
                 </button>

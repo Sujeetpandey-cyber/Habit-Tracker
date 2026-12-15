@@ -40,10 +40,16 @@ export function HabitsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [numericInputs, setNumericInputs] = useState<Record<string, string>>({});
+  const [pendingHabitId, setPendingHabitId] = useState<string | null>(null);
 
   const { data: habitsRes, isLoading } = useQuery({
     queryKey: ["habits", "active"],
     queryFn: () => habitsApi.listHabits("active"),
+  });
+
+  const { data: todayRes } = useQuery({
+    queryKey: ["habits", "today"],
+    queryFn: () => habitsApi.getToday(),
   });
 
   const { data: categoriesRes } = useQuery({
@@ -69,7 +75,14 @@ export function HabitsPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: habitsApi.deleteHabit,
+    mutationFn: async (id: string) => {
+      setPendingHabitId(id);
+      try {
+        return await habitsApi.deleteHabit(id);
+      } finally {
+        setPendingHabitId(null);
+      }
+    },
     onSuccess: invalidateAll,
   });
 
@@ -80,24 +93,33 @@ export function HabitsPage() {
       actual_value?: number;
       increment?: boolean;
     }) => {
-      if (!online) {
-        enqueueOfflineMutation(vars.id, {
-          log_date: new Date().toISOString().slice(0, 10),
+      setPendingHabitId(vars.id);
+      try {
+        if (!online) {
+          enqueueOfflineMutation(vars.id, {
+            log_date: new Date().toISOString().slice(0, 10),
+            status: vars.status,
+            actual_value: vars.actual_value,
+            increment: vars.increment,
+          });
+          refreshQueueCount();
+          return null;
+        }
+        return await habitsApi.recordLog(vars.id, {
           status: vars.status,
           actual_value: vars.actual_value,
           increment: vars.increment,
         });
-        refreshQueueCount();
-        return null;
+      } finally {
+        setPendingHabitId(null);
       }
-      return habitsApi.recordLog(vars.id, {
-        status: vars.status,
-        actual_value: vars.actual_value,
-        increment: vars.increment,
-      });
     },
     onSuccess: invalidateAll,
   });
+
+  const todayMap = new Map(
+    (todayRes?.data.habits ?? []).map((item) => [item.habit.id, item.today_log]),
+  );
 
   const allHabits = habitsRes?.data.results ?? [];
   const habits =
@@ -159,6 +181,9 @@ export function HabitsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {habits.map((habit) => {
               const theme = PRIORITY_THEMES[habit.priority] ?? PRIORITY_THEMES.medium;
+              const todayLog = todayMap.get(habit.id);
+              const isCompletedToday = todayLog?.status === "completed";
+              const isRowBusy = pendingHabitId === habit.id;
               return (
                 <div key={habit.id} className={`${theme.card} p-5 flex flex-col justify-between gap-4`}>
                   <div className="flex items-start justify-between gap-3">
@@ -221,10 +246,25 @@ export function HabitsPage() {
 
                     {habit.tracking_type === "boolean" ? (
                       <button
-                        onClick={() => logMutation.mutate({ id: habit.id, status: "completed" })}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold text-white ${theme.button}`}
+                        type="button"
+                        disabled={isRowBusy}
+                        onClick={() =>
+                          logMutation.mutate({
+                            id: habit.id,
+                            status: isCompletedToday ? "missed" : "completed",
+                          })
+                        }
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition-opacity disabled:opacity-60 ${
+                          isCompletedToday ? "bg-emerald-600 hover:bg-emerald-700" : theme.button
+                        }`}
                       >
-                        {online ? "Mark Done" : "Queue Offline"}
+                        {isRowBusy
+                          ? "Saving..."
+                          : !online
+                            ? "Queue Offline"
+                            : isCompletedToday
+                              ? "Done Today ✓"
+                              : "Mark Done"}
                       </button>
                     ) : (
                       <div className="flex items-center gap-1.5">
@@ -240,13 +280,15 @@ export function HabitsPage() {
                           className="w-24 rounded-lg border border-slate-300 dark:border-white/15 bg-transparent px-2 py-1 text-xs"
                         />
                         <button
+                          type="button"
+                          disabled={isRowBusy}
                           onClick={() => {
                             const val = Number(numericInputs[habit.id] || 1);
                             logMutation.mutate({ id: habit.id, actual_value: val, increment: true });
                           }}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold text-white ${theme.button}`}
+                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60 ${theme.button}`}
                         >
-                          + Log {habit.unit}
+                          {isRowBusy ? "Saving..." : `+ Log ${habit.unit}`}
                         </button>
                       </div>
                     )}

@@ -60,10 +60,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   useEffect(() => {
+    const onAuthExpired = () => {
+      setAccessToken(null);
+      setUser(null);
+      queryClient.clear();
+    };
+    window.addEventListener("habitflow:auth-expired", onAuthExpired);
+
     const storedAccess = sessionStorage.getItem(ACCESS_STORAGE_KEY);
     if (!storedAccess) {
       setIsLoading(false);
-      return;
+      return () => window.removeEventListener("habitflow:auth-expired", onAuthExpired);
     }
     setAccessToken(storedAccess);
     authApi
@@ -78,7 +85,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sessionStorage.removeItem(REFRESH_STORAGE_KEY);
       })
       .finally(() => setIsLoading(false));
-  }, []);
+
+    return () => window.removeEventListener("habitflow:auth-expired", onAuthExpired);
+  }, [queryClient]);
 
   return (
     <AuthContext.Provider

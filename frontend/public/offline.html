@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>HabitFlow – Offline</title>
   </head>
-  <body style="font-family: system-ui, sans-serif; padding: 2rem; text-align: center;">
-    <h1>You are offline</h1>
-    <p>HabitFlow will synchronize your queued habit updates automatically once connectivity returns.</p>
+  <body style="font-family: system-ui, sans-serif; padding: 2rem; text-align: center; background: #0b0a10; color: #f1f5f9;">
+    <h1>Connection Offline</h1>
+    <p>HabitFlow will synchronize queued updates automatically once connectivity returns.</p>
+    <button onclick="window.location.href='/dashboard'" style="margin-top: 1rem; padding: 0.6rem 1.2rem; border-radius: 0.5rem; border: none; background: #7c3aed; color: #fff; font-weight: 600; cursor: pointer;">
+      Retry / Open Dashboard
+    </button>
   </body>
 </html>
